@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年度大事记</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+  body{overflow:hidden}
+  .stage{height:calc(100vh - 64px);padding:30px 40px;display:flex;flex-direction:column}
+  .stage h1{margin:0 0 4px;font-size:clamp(26px,3vw,44px)}
+  .timeline{flex:1;overflow:hidden;position:relative;margin-top:16px}
+  .item{position:absolute;left:0;right:0;display:flex;gap:24px;align-items:flex-start;opacity:0;transition:opacity .6s,transform .6s;transform:translateY(20px)}
+  .item.show{opacity:1;transform:none}
+  .date{font-size:clamp(28px,4vw,56px);font-weight:900;color:var(--accent);white-space:nowrap;min-width:180px}
+  .desc{font-size:clamp(20px,2.6vw,38px);line-height:1.5;border-left:2px solid var(--gold);padding-left:24px}
+  .ctrl{display:flex;gap:12px;margin-top:16px;align-items:center}
+  .ctrl textarea{width:100%;height:90px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 年度大事记</div><div class="spacer"></div>
+  <button class="btn" id="btn-home">工具箱</button><button class="btn" id="btn-settings">⚙ 设置</button>
+</div>
+<div class="stage">
+  <h1 data-event>2026 年度盛典</h1>
+  <div class="muted">年度大事记 · 自动轮播</div>
+  <div class="timeline" id="timeline"></div>
+  <div class="ctrl">
+    <textarea id="editor" placeholder="每行一条：月份| 事件描述&#10;例如：3月 | 发布新一代产品"></textarea>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn primary" id="btn-apply">应用并播放</button>
+      <button class="btn" id="btn-sample">示例</button>
+    </div>
+  </div>
+</div>
+<div class="drawer" id="drawer"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+  <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+  <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+  <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary"></div>
+  <button class="btn primary" id="btn-save-cfg">保存设置</button>
+</div></div>
+<script src="../common/util.js"></script>
+<script src="../common/footer.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  MT.setupDrawer();
+  var items=MT.LS.get('tl_items',[]),idx=0,timer=null;
+  $('editor').value=(MT.LS.get('tl_raw','')||'');
+  function parse(){
+    return $('editor').value.split(/\r?\n/).map(function(l){var p=l.split(/[|｜]/);return p.length>1?{date:p[0].trim(),desc:p.slice(1).join('|').trim()}:null}).filter(Boolean);
+  }
+  function build(){
+    items=parse();MT.LS.set('tl_items',items);MT.LS.set('tl_raw',$('editor').value);
+    clearInterval(timer);idx=0;
+    if(!items.length){$('timeline').innerHTML='<div class="muted">请在下方填写大事记，每行一条：月份 | 事件</div>';return;}
+    $('timeline').innerHTML=items.map(function(it,i){
+      return '<div class="item" data-i="'+i+'"><div class="date">'+esc(it.date)+'</div><div class="desc">'+esc(it.desc)+'</div></div>';
+    }).join('');
+    show(0);timer=setInterval(function(){show((idx+1)%items.length)},4000);
+  }
+  function show(i){
+    idx=i;
+    document.querySelectorAll('.item').forEach(function(el){el.classList.toggle('show',parseInt(el.dataset.i,10)===i)});
+  }
+  $('btn-apply').onclick=build;
+  $('btn-sample').onclick=function(){
+    $('editor').value='1月 | 新年新起点，团队再出发\n3月 | 新一代产品正式发布\n6月 | 拿下行业标杆客户\n9月 | 团队规模突破 200 人\n12月 | 年度营收创新高';
+    build();
+  };
+  $('btn-home').onclick=function(){location.href='../index.html'};
+  function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  if(items.length){ build(); } else { $('editor').value='1月 | 新年新起点\n6月 | 产品发布\n12月 | 年度总结'; }
+})();
+</script>
+</body></html>

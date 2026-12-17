@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>大屏滚动抽奖</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+  .layout { height: calc(100vh - 64px); display: grid; grid-template-columns: 360px 1fr; }
+  .side { border-right: 1px solid var(--line); padding: 18px; overflow-y: auto; }
+  .stage { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px; overflow: hidden; }
+  .stage::before { content:''; position:absolute; inset:0; background: radial-gradient(600px 300px at 50% 40%, rgba(var(--gold-rgb),.10), transparent 70%); pointer-events:none; }
+  .stage h1 { font-size: clamp(28px,4vw,56px); margin: 0 0 6px; }
+  .count { color: var(--muted); font-size: 16px; margin-bottom: 28px; }
+  .count b { color: var(--accent-strong); font-size: 22px; }
+  .rolling { font-size: clamp(60px,12vw,180px); font-weight: 900; letter-spacing: 4px; color: var(--accent); text-shadow: var(--glow); white-space: nowrap; }
+  .rolling.small { font-size: clamp(36px,7vw,90px); }
+  .winners { display:flex; flex-wrap:wrap; gap:12px; justify-content:center; margin-top: 18px; max-width: 90%; }
+  .winner { background: linear-gradient(135deg,rgba(var(--gold-rgb),.2),rgba(var(--gold-rgb),.06)); border:1px solid rgba(var(--gold-rgb),.5); border-radius:14px; padding:10px 18px; font-size:22px; font-weight:700; color:var(--accent); }
+  .winner .no { font-size:12px; color:var(--muted); margin-left:8px; }
+  .controls { display:flex; gap:12px; margin-top: 32px; flex-wrap: wrap; justify-content: center; }
+  .prize-input { width:100%; }
+  .list-area { width:100%; height: 200px; font-size:13px; line-height:1.5; resize:vertical; }
+  .option { display:flex; align-items:center; gap:8px; font-size:13px; margin:10px 0; color:var(--muted); }
+  .option input[type=checkbox] { width:16px; height:16px; accent-color: var(--gold); }
+  .log { font-size:12px; color:var(--muted); max-height:90px; overflow-y:auto; border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .stat { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); padding:4px 0; }
+  /* 窄屏（手机）改单列，避免固定侧栏造成横向滚动 */
+  @media (max-width: 700px) {
+    .layout { display:flex; flex-direction:column; height:auto; }
+    .side { border-right:0; border-bottom:1px solid var(--line); overflow:visible; }
+    .stage { min-height:70vh; padding:24px 16px; overflow:visible; }
+    .rolling { font-size:clamp(40px,12vw,90px); }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 年会工具箱</div>
+  <div class="hint"><kbd>空格</kbd> 开始/停止 &nbsp; <kbd>←</kbd> 撤销 &nbsp; <kbd>Esc</kbd> 收起设置</div>
+  <div class="spacer"></div>
+  <button class="btn" id="btn-home">工具箱</button>
+  <button class="btn" id="btn-settings">⚙ 设置</button>
+</div>
+
+<div class="layout">
+  <aside class="side card" style="border-radius:0;border-right:1px solid var(--line);border-top:0;border-bottom:0;box-shadow:none;background:var(--side-bg)">
+    <div class="field">
+      <label>本轮奖项名称</label>
+      <input type="text" class="prize-input" id="prize" placeholder="例如：一等奖 / 特等奖">
+    </div>
+    <div class="field">
+      <label>参与名单（每行一个，或逗号/空格分隔）</label>
+      <textarea class="list-area" id="names" placeholder="张三&#10;李四&#10;王五&#10;赵六 1008"></textarea>
+    </div>
+    <div class="field" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="btn-load">加载名单</button>
+      <button class="btn" id="btn-sample">示例名单</button>
+      <button class="btn" id="btn-clear-names">清空</button>
+    </div>
+    <label class="option"><input type="checkbox" id="opt-repeat"> 允许重复中奖（默认关闭：一人只中一次）</label>
+    <label class="option"><input type="checkbox" id="opt-count"> 每轮抽取 <input type="number" id="win-count" value="1" min="1" max="50" style="width:60px;padding:4px"> 人</label>
+    <div class="stat"><span>名单人数</span><b id="stat-total">0</b></div>
+    <div class="stat"><span>已中奖</span><b id="stat-won">0</b></div>
+    <div class="stat"><span>本轮可抽</span><b id="stat-pool">0</b></div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+      <button class="btn" id="btn-export">导出中奖名单 CSV</button>
+      <button class="btn danger" id="btn-reset">清空结果</button>
+    </div>
+    <div class="log" id="log"></div>
+    <p class="small muted" style="margin-top:14px;line-height:1.7">
+      ✓ 使用 <span class="mono">crypto.getRandomValues</span> 真随机<br>
+      ✓ 中奖结果自动存本地，刷新不丢<br>
+      ✓ 每轮记录日志，可导出存证<br>
+      ✓ 断网双击本文件照常抽奖
+    </p>
+  </aside>
+
+  <main class="stage">
+    <h1 data-event>2026 年度盛典</h1>
+    <div class="count">中奖名单 · 本轮 <b id="stage-prize">待设置</b></div>
+    <div class="rolling" id="rolling">准备开始</div>
+    <div class="winners" id="winners"></div>
+    <div class="controls">
+      <button class="btn primary" id="btn-go" style="font-size:20px;padding:14px 40px">开始抽奖（空格）</button>
+      <button class="btn" id="btn-undo">撤销上一轮</button>
+    </div>
+    <div class="small muted" style="margin-top:20px">主持人提示：先填名单与本轮奖项，再按空格开始/停止</div>
+  </main>
+</div>
+
+<!-- 设置抽屉 -->
+<div class="drawer" id="drawer">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+    <p class="small muted">设置会保存在本机浏览器，对所有年会工具生效。</p>
+    <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+    <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+    <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary" placeholder="#f5c451"></div>
+    <button class="btn primary" id="btn-save-cfg">保存设置</button>
+  </div>
+</div>
+
+<script src="../common/util.js"></script>
+<script src="../common/footer.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var names = [], won = [], history = [], rolling = false, timer = null, rollCount = 0;
+  var LS = MT.LS;
+
+  function loadState() {
+    names = LS.get('lottery_names', []);
+    won = LS.get('lottery_won', []);
+    history = LS.get('lottery_history', []);
+    $('names').value = names.join('\n');
+    $('prize').value = LS.get('lottery_prize', '');
+    $('opt-repeat').checked = LS.get('lottery_repeat', false);
+    $('opt-count').checked = LS.get('lottery_count_on', false);
+    $('win-count').value = LS.get('lottery_count_n', 1);
+    render();
+  }
+  function saveState() {
+    LS.set('lottery_names', names); LS.set('lottery_won', won);
+    LS.set('lottery_history', history); LS.set('lottery_prize', $('prize').value);
+    LS.set('lottery_repeat', $('opt-repeat').checked);
+    LS.set('lottery_count_on', $('opt-count').checked);
+    LS.set('lottery_count_n', parseInt($('win-count').value,10)||1);
+  }
+  function pool() {
+    if ($('opt-repeat').checked) return names.slice();
+    return names.filter(function(n){ return won.indexOf(n) < 0; });
+  }
+  function log(msg) {
+    var d = $('log'); var t = new Date().toLocaleTimeString('zh-CN',{hour12:false});
+    d.insertAdjacentHTML('afterbegin', '<div>['+t+'] '+msg+'</div>');
+  }
+  function render() {
+    var p = pool();
+    $('stat-total').textContent = names.length;
+    $('stat-won').textContent = won.length;
+    $('stat-pool').textContent = p.length;
+    $('stage-prize').textContent = $('prize').value || '待设置';
+    $('winners').innerHTML = won.map(function(n,i){
+      return '<div class="winner">'+esc(n)+'<span class="no">#'+(i+1)+'</span></div>';
+    }).join('');
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+  function start() {
+    var p = pool();
+    if (!p.length) { $('rolling').textContent = '名单为空或已抽完'; return; }
+    if (rolling) return stop();
+    rolling = true; $('btn-go').textContent = '停止（空格）';
+    rollCount = 0;
+    var n = $('opt-count').checked ? Math.min(parseInt($('win-count').value,10)||1, p.length) : 1;
+    timer = setInterval(function(){
+      rollCount++;
+      var display = [];
+      for (var i=0;i<n;i++) display.push(MT.pick(p));
+      $('rolling').textContent = display.join('  ·  ');
+      $('rolling').classList.toggle('small', n>1 || display.join('').length>10);
+    }, 60);
+  }
+  function stop() {
+    if (!rolling) return;
+    clearInterval(timer); rolling = false;
+    $('btn-go').textContent = '开始抽奖（空格）';
+    var p = pool();
+    if (!p.length) return;
+    var n = $('opt-count').checked ? Math.min(parseInt($('win-count').value,10)||1, p.length) : 1;
+    var picked = [];
+    for (var i=0;i<n;i++) {
+      var avail = p.filter(function(x){ return picked.indexOf(x)<0 || $('opt-repeat').checked; });
+      var w = MT.pick(avail.length?avail:p);
+      picked.push(w); won.push(w);
+    }
+    var prize = $('prize').value || '未命名奖项';
+    history.push({ time: Date.now(), prize: prize, winners: picked.slice() });
+    $('rolling').textContent = picked.join('  ·  ');
+    $('rolling').classList.toggle('small', picked.join('').length>10);
+    log('抽出 '+prize+'：'+picked.join('、'));
+    saveState(); render();
+  }
+  function undo() {
+    var h = history.pop();
+    if (!h) { $('rolling').textContent = '没有可撤销的记录'; return; }
+    h.winners.forEach(function(w){ var i = won.lastIndexOf(w); if (i>=0) won.splice(i,1); });
+    $('rolling').textContent = '已撤销：'+h.winners.join('、');
+    log('撤销上一轮：'+h.prize);
+    saveState(); render();
+  }
+
+  $('btn-go').onclick = start;
+  $('btn-load').onclick = function(){ names = MT.parseNames($('names').value); saveState(); render(); $('rolling').textContent = '已加载 '+names.length+' 人'; };
+  $('btn-sample').onclick = function(){
+    var s='赵一,钱二,孙三,李四,周五,吴六,郑七,王八,冯九,陈十,褚十一,卫十二,蒋十三,沈十四,韩十五,杨十六,朱十七,秦十八,尤十九,许二十';
+    $('names').value = s.replace(/,/g,'\n'); names = MT.parseNames(s); won=[]; history=[]; saveState(); render();
+  };
+  $('btn-clear-names').onclick = function(){ $('names').value=''; names=[]; saveState(); render(); };
+  $('btn-undo').onclick = undo;
+  $('btn-reset').onclick = function(){ if(!confirm('确定清空所有中奖结果？名单保留。'))return; won=[]; history=[]; saveState(); render(); $('rolling').textContent='结果已清空'; };
+  $('btn-export').onclick = function(){
+    if(!history.length){ alert('还没有中奖记录'); return; }
+    var rows=[['序号','时间','奖项','中奖者']]; var seq=1;
+    history.forEach(function(h){ h.winners.forEach(function(w){ rows.push([seq++, new Date(h.time).toLocaleString('zh-CN'), h.prize, w]); }); });
+    MT.downloadCSV('中奖名单_'+new Date().toISOString().slice(0,10)+'.csv', rows);
+  };
+  $('btn-home').onclick = function(){ location.href = '../index.html'; };
+  $('prize').oninput = function(){ $('stage-prize').textContent = $('prize').value||'待设置'; saveState(); };
+
+  document.addEventListener('keydown', function(ev){
+    if (ev.target.tagName === 'TEXTAREA' || ev.target.tagName === 'INPUT') return;
+    if (ev.code === 'Space') { ev.preventDefault(); start(); }
+    else if (ev.code === 'ArrowLeft') { ev.preventDefault(); undo(); }
+    else if (ev.code === 'Escape') { document.getElementById('drawer').classList.remove('open'); }
+  });
+
+  MT.setupDrawer();
+  loadState();
+})();
+</script>
+</body>
+</html>

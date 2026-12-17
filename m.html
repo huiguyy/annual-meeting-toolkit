@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>年会互动 · 手机端</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="common/style.css">
+<style>
+  /* 手机端走共享主题变量（深色默认，html[data-theme=light] 浅色） */
+  body { overflow:auto; min-height:100vh; }
+  .wrap { max-width:480px; margin:0 auto; padding:16px 18px 60px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; margin-bottom:16px; box-shadow:var(--shadow); }
+  h1 { font-size:22px; margin:0 0 4px; color:var(--text); }
+  .muted { color:var(--muted); font-size:13px; }
+  input[type=text], input[type=file] { width:100%; background:var(--input-bg); border:1px solid var(--line); color:var(--text); border-radius:12px; padding:14px; font-size:16px; }
+  .btn { border:1px solid var(--line); background:var(--panel); color:var(--text); padding:13px 18px; border-radius:12px; font-size:16px; width:100%; margin-top:10px; }
+  .btn.primary { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:var(--on-gold); font-weight:800; border:0; }
+  .badge { display:inline-block; padding:4px 12px; border-radius:999px; font-size:12px; background:rgba(91,157,255,.2); color:var(--blue-soft-text); }
+  .hidden { display:none!important; }
+  .mode-tag { text-align:center; font-size:15px; color:var(--accent-strong); margin:10px 0 18px; }
+  .theme-row { display:flex; justify-content:flex-end; margin-bottom:8px; }
+  .theme-row .btn { width:auto; padding:8px 14px; font-size:13px; margin:0; }
+
+  /* 弹幕 */
+  #danmu-text { font-size:18px; }
+  .tips { font-size:12px; color:var(--muted); margin-top:8px; }
+
+  /* 摇一摇 */
+  .shake-btn { width:200px; height:200px; border-radius:50%; margin:20px auto; display:flex; align-items:center; justify-content:center; flex-direction:column;
+    background:radial-gradient(circle at 40% 35%,var(--gold2),var(--gold)); color:var(--on-gold); font-size:22px; font-weight:800; border:6px solid var(--line); user-select:none; }
+  .shake-btn:active { transform:scale(.94); }
+  .shake-score { text-align:center; font-size:48px; font-weight:900; color:var(--accent-strong); }
+
+  /* 拍照 */
+  .photo-preview { width:100%; border-radius:12px; margin-top:12px; display:none; }
+
+  /* 投票 */
+  .vote-opt { display:block; width:100%; text-align:left; padding:16px; margin:8px 0; border-radius:12px; border:1px solid var(--line); background:var(--input-bg); color:var(--text); font-size:17px; }
+  .vote-opt.sel { border-color:var(--gold); background:rgba(var(--gold-rgb),.15); color:var(--accent-strong); }
+  .center { text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="theme-row"><button class="btn" id="btn-theme">☀️ 浅色</button></div>
+  <div id="join-view">
+    <div class="card">
+      <h1>🎉 欢迎参加年会</h1>
+      <p class="muted">输入你的昵称，参与现场互动</p>
+      <input type="text" id="nick" maxlength="24" placeholder="你的昵称/姓名" autocomplete="off">
+      <button class="btn primary" id="btn-join">加入互动</button>
+      <p class="tips" id="join-error"></p>
+    </div>
+  </div>
+
+  <div id="live-view" class="hidden">
+    <div class="mode-tag" id="mode-tag">已连接</div>
+
+    <div class="card" id="v-checkin">
+      <h1>✅ 签到成功</h1>
+      <p class="muted" id="checkin-hello"></p>
+      <p class="badge gold">你的头像已上大屏</p>
+      <p class="tips">看看大屏上有没有找到自己 😄</p>
+    </div>
+
+    <div class="card hidden" id="v-danmu">
+      <h1>💬 弹幕上墙</h1>
+      <p class="muted">发条祝福或加油，大屏实时飞过</p>
+      <input type="text" id="danmu-text" maxlength="60" placeholder="写点什么…">
+      <button class="btn primary" id="btn-send-danmu">发送到大屏</button>
+      <p class="tips" id="danmu-tip"></p>
+    </div>
+
+    <div class="card hidden" id="v-shake">
+      <h1 class="center">🙌 摇一摇/PK</h1>
+      <div class="shake-score" id="shake-score">0</div>
+      <div class="shake-btn" id="shake-btn">摇我！</div>
+      <p class="tips center">疯狂点击或摇动手机，冲上大屏排行榜（每秒计一次，防刷）</p>
+    </div>
+
+    <div class="card hidden" id="v-photo">
+      <h1>📷 照片上墙</h1>
+      <p class="muted">拍张现场照片，传到微信墙</p>
+      <input type="file" id="photo-file" accept="image/*" style="width:100%;margin:10px 0">
+      <img class="photo-preview" id="photo-preview">
+      <button class="btn primary" id="btn-upload-photo">上传到照片墙</button>
+      <p class="tips" id="photo-tip"></p>
+    </div>
+
+    <div class="card hidden" id="v-vote">
+      <h1>🗳 现场投票</h1>
+      <p class="muted">选中后点提交，每人一票</p>
+      <div id="vote-list"></div>
+      <button class="btn primary" id="btn-vote">提交投票</button>
+      <p class="tips" id="vote-tip"></p>
+    </div>
+
+    <div class="card hidden" id="v-idle">
+      <h1 class="center">⏸ 互动暂停中</h1>
+      <p class="muted center">主持人还没有开启互动，稍等一下～</p>
+    </div>
+
+    <p class="tips center" id="conn-tip">连接状态：连接中…</p>
+  </div>
+</div>
+
+<script src="common/util.js"></script>
+<script src="common/footer.js"></script>
+<script>
+(function(){
+  // 手机端主题按钮（util.js 已 applyTheme，这里只接点击）
+  var tb = document.getElementById('btn-theme');
+  if (tb) tb.onclick = function(){ MT.toggleTheme(); };
+  var $ = function(id){ return document.getElementById(id); };
+  var params = new URLSearchParams(location.search);
+  var room = params.get('room') || '';
+  function api(action){ return '/api/' + action + (room ? '?room=' + encodeURIComponent(room) : ''); }
+  var joinKey = 'mt_join_' + (room || 'main');
+  var joinId = params.get('j') || localStorage.getItem(joinKey) || '';
+  var nick = localStorage.getItem('mt_nick') || '';
+  var mode = 'idle', state = {};
+
+  if (nick) $('nick').value = nick;
+
+  // 加入
+  $('btn-join').onclick = function(){
+    var name = $('nick').value.trim();
+    if (!name) { $('join-error').textContent = '请先填昵称'; return; }
+    fetch(api('join'), { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ name:name, joinId: joinId }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (!j.ok) { $('join-error').textContent = '加入失败，请重试'; return; }
+        joinId = j.joinId;
+        nick = name;   // 同步内存变量：后续弹幕/照片/投票都用它，否则新填昵称会显示「匿名」
+        localStorage.setItem(joinKey, joinId);
+        localStorage.setItem('mt_nick', name);
+        $('checkin-hello').textContent = name + '，欢迎你！';
+        $('join-view').classList.add('hidden');
+        $('live-view').classList.remove('hidden');
+        connect();
+      }).catch(function(){ $('join-error').textContent = '网络错误，请检查是否连上年会 WiFi'; });
+  };
+  if (joinId && nick) { // 已加入过，自动进来
+    $('btn-join').click();
+  }
+
+  var pollTimer = null, es = null, esFails = 0;
+  function connect() {
+    // 微信内置浏览器（H5）通常支持 EventSource；老版本 X5 内核可能不支持 → 自动降级轮询
+    if (!('EventSource' in window)) { startPolling('浏览器不支持实时通道，已切换兼容模式'); return; }
+    es = new EventSource(api('events'));
+    es.addEventListener('hello', function(ev){ esFails = 0; applyState(JSON.parse(ev.data)); });
+    es.addEventListener('mode', function(ev){ var d=JSON.parse(ev.data); mode=d.mode; state.voteOptions=d.voteOptions||[]; renderMode(); });
+    es.addEventListener('votes', function(ev){ state.voteCounts=JSON.parse(ev.data); });
+    es.onopen = function(){ esFails = 0; $('conn-tip').textContent = '连接状态：● 已连接'; };
+    es.onerror = function(){
+      $('conn-tip').textContent = '连接状态：○ 重连中…';
+      if (++esFails >= 3) { try { es.close(); } catch(e){} startPolling('实时通道不稳定，已切换兼容模式'); }
+    };
+  }
+  function startPolling(tip) {
+    if (pollTimer) return;
+    $('conn-tip').textContent = '连接状态：● ' + (tip || '兼容模式');
+    var tick = function(){
+      fetch(api('state')).then(function(r){ return r.json(); }).then(function(s){
+        $('conn-tip').textContent = '连接状态：● 已连接';
+        applyState(s);
+      }).catch(function(){ $('conn-tip').textContent = '连接状态：○ 重连中…'; });
+    };
+    tick();
+    pollTimer = setInterval(tick, 1500);
+  }
+  function applyState(s){
+    var newMode = s.mode || 'idle';
+    var optsChanged = JSON.stringify(s.voteOptions || []) !== JSON.stringify(state.voteOptions || []);
+    var changed = newMode !== mode || optsChanged;
+    state = s;               // 比较完再覆盖，否则无法判断变化
+    mode = newMode;
+    if (changed) renderMode();
+    if (mode === 'vote' && optsChanged) renderVoteOptions();
+  }
+
+  function renderMode(){
+    ['checkin','danmu','shake','photo','vote','idle'].forEach(function(m){
+      $('v-'+m).classList.toggle('hidden', m!==mode);
+    });
+    var names = { checkin:'签到墙', danmu:'弹幕上墙', shake:'摇一摇 PK', photo:'照片墙', vote:'现场投票', idle:'等待互动' };
+    $('mode-tag').textContent = '当前模式：' + (names[mode]||mode);
+    if (mode==='vote') renderVoteOptions();
+  }
+
+  // 弹幕
+  $('btn-send-danmu').onclick = function(){
+    var text = $('danmu-text').value.trim();
+    if (!text) return;
+    fetch(api('danmu'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:nick,text:text})}).then(function(){ $('danmu-text').value=''; $('danmu-tip').textContent='已上墙 ✓'; });
+  };
+
+  // 摇一摇
+  function bump(){
+    fetch(api('shake'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({joinId:joinId})}).then(function(r){return r.json()}).then(function(j){
+      if (j.ok) $('shake-score').textContent = j.score;
+    });
+  }
+  $('shake-btn').addEventListener('click', bump);
+  window.addEventListener('devicemotion', function(e){
+    var a = e.accelerationIncludingGravity;
+    if (!a) return;
+    var v = Math.abs(a.x||0)+Math.abs(a.y||0)+Math.abs(a.z||0);
+    if (v > 22) bump();
+  });
+
+  // 拍照
+  var photoData = '';
+  $('photo-file').onchange = function(){
+    var f = this.files[0]; if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      // 压缩到 1280 宽、JPEG 0.8，控制体积
+      var img = new Image();
+      img.onload = function(){
+        var c = document.createElement('canvas');
+        var scale = Math.min(1, 1280/img.width);
+        c.width = img.width*scale; c.height = img.height*scale;
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        photoData = c.toDataURL('image/jpeg',0.8);
+        $('photo-preview').src = photoData;
+        $('photo-preview').style.display='block';
+      };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  $('btn-upload-photo').onclick = function(){
+    if(!photoData){ $('photo-tip').textContent='请先选一张照片'; return; }
+    $('photo-tip').textContent='上传中…';
+    fetch(api('photo'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:nick,data:photoData})}).then(function(r){return r.json()}).then(function(j){
+      $('photo-tip').textContent = j.ok ? '已上墙 ✓' : ('失败：'+(j.error||''));
+    });
+  };
+
+  // 投票
+  function renderVoteOptions(){
+    var opts = state.voteOptions||[];
+    $('vote-list').innerHTML = opts.map(function(o,i){
+      return '<button class="vote-opt'+(selectedVote===i?' sel':'')+'" data-i="'+i+'">'+esc(o)+'</button>';
+    }).join('');
+    document.querySelectorAll('.vote-opt').forEach(function(b){
+      b.onclick=function(){ selectedVote=parseInt(b.dataset.i,10); renderVoteOptions(); };
+    });
+  }
+  var selectedVote = -1;
+  $('btn-vote').onclick = function(){
+    if(selectedVote<0){ $('vote-tip').textContent='请先选择一个选项'; return; }
+    fetch(api('vote'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({joinId:joinId,option:selectedVote})}).then(function(r){return r.json()}).then(function(j){
+      $('vote-tip').textContent = j.ok ? '投票成功 ✓' : ('失败：'+(j.error||''));
+    });
+  };
+
+  function esc(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+})();
+</script>
+</body>
+</html>

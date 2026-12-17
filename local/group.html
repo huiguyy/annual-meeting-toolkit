@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>随机分组</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+  .layout{height:calc(100vh - 64px);display:grid;grid-template-columns:340px 1fr}
+  .side{border-right:1px solid var(--line);padding:18px;overflow-y:auto;background:var(--side-bg)}
+  .stage{padding:30px;overflow-y:auto}
+  .list-area{width:100%;height:260px;font-size:13px;line-height:1.5;resize:vertical}
+  .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:20px}
+  .group{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel)}
+  .group h3{margin:0 0 10px;color:var(--accent-strong);font-size:18px}
+  .group ul{margin:0;padding-left:20px;line-height:1.9;font-size:15px}
+  /* 窄屏（手机）改单列，避免固定侧栏造成横向滚动 */
+  @media (max-width: 700px) {
+    .layout{display:flex;flex-direction:column;height:auto}
+    .side{border-right:0;border-bottom:1px solid var(--line);overflow:visible}
+    .stage{padding:24px 16px;overflow:visible}
+    .groups{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 随机分组</div><div class="spacer"></div>
+  <button class="btn" id="btn-home">工具箱</button><button class="btn" id="btn-settings">⚙ 设置</button>
+</div>
+<div class="layout">
+  <aside class="side">
+    <div class="field"><label>名单（每行一个）</label><textarea class="list-area" id="names" placeholder="张三&#10;李四&#10;王五"></textarea></div>
+    <div class="field"><label>分组方式</label>
+      <select id="by" style="width:100%">
+        <option value="count">按组数分（平均）</option>
+        <option value="size">按每组人数分</option>
+      </select>
+    </div>
+    <div class="field"><label id="lbl">组数</label><input type="number" id="val" value="4" min="1" style="width:100%"></div>
+    <button class="btn primary" id="btn-go" style="width:100%">🎲 随机分组</button>
+    <button class="btn" id="btn-sample" style="width:100%;margin-top:8px">示例名单</button>
+    <button class="btn" id="btn-export" style="width:100%;margin-top:8px">导出 CSV</button>
+    <p class="small muted" style="margin-top:16px;line-height:1.7">使用 crypto 真随机打乱后均分，结果自动存本地。</p>
+  </aside>
+  <main class="stage"><h1 style="margin-top:0">随机分组结果</h1><p class="muted">填好名单与分组方式，点「随机分组」</p><div class="groups" id="groups"></div></main>
+</div>
+<div class="drawer" id="drawer"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+  <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+  <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+  <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary"></div>
+  <button class="btn primary" id="btn-save-cfg">保存设置</button>
+</div></div>
+<script src="../common/util.js"></script>
+<script src="../common/footer.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)}, result=[];
+  MT.setupDrawer();
+  $('names').value=MT.LS.get('grp_names','');
+  $('by').onchange=function(){ $('lbl').textContent = this.value==='count'?'组数':'每组人数'; };
+  $('btn-go').onclick=function(){
+    var names=MT.parseNames($('names').value);
+    if(names.length<2){alert('名单至少 2 人');return;}
+    MT.LS.set('grp_names',$('names').value);
+    var shuffled=MT.shuffle(names), val=parseInt($('val').value,10)||1;
+    var groups=[];
+    if($('by').value==='count'){
+      var n=Math.min(val,shuffled.length);
+      for(var i=0;i<n;i++) groups.push([]);
+      shuffled.forEach(function(nm,i){groups[i%n].push(nm)});
+    } else {
+      for(var j=0;j<shuffled.length;j+=val) groups.push(shuffled.slice(j,j+val));
+    }
+    result=groups;
+    $('groups').innerHTML=groups.map(function(g,i){
+      return '<div class="group"><h3>第 '+(i+1)+' 组 · '+g.length+' 人</h3><ul>'+g.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></div>';
+    }).join('');
+  };
+  $('btn-sample').onclick=function(){$('names').value='赵一\n钱二\n孙三\n李四\n周五\n吴六\n郑七\n王八\n冯九\n陈十\n褚十一\n卫十二';};
+  $('btn-export').onclick=function(){
+    if(!result.length){alert('还没有分组结果');return;}
+    var rows=[['组号','姓名']];result.forEach(function(g,i){g.forEach(function(n){rows.push([i+1,n])})});
+    MT.downloadCSV('分组结果_'+new Date().toISOString().slice(0,10)+'.csv',rows);
+  };
+  $('btn-home').onclick=function(){location.href='../index.html'};
+  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+})();
+</script>
+</body></html>

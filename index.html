@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年会工具箱</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="common/style.css">
+<style>
+  body { overflow:auto; }
+  .hero { padding:64px 24px 20px; text-align:center; }
+  .hero h1 { font-size:clamp(36px,6vw,72px); margin:0; font-weight:900; letter-spacing:.5px; line-height:1.25; }
+  .hero h1 b { color:var(--accent-strong); }
+  .hero p { color:var(--muted); font-size:18px; line-height:1.7; margin:14px auto 0; max-width:720px; }
+  .social { display:inline-flex; align-items:center; gap:10px; margin-top:26px; padding:10px 20px;
+    border:1px solid var(--line); border-radius:999px; background:var(--panel); font-size:15px; color:var(--muted); }
+  .social b { color:var(--accent-strong); font-size:20px; font-variant-numeric:tabular-nums; }
+  .social .dots { display:flex; }
+  .social .dots i { width:22px; height:22px; border-radius:50%; border:2px solid var(--bg2);
+    background:linear-gradient(135deg,var(--gold),var(--blue)); margin-left:-6px; font-style:normal; }
+  .social .dots i:first-child { margin-left:0; }
+  .grid { max-width:1100px; margin:24px auto 20px; padding:0 24px; display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:18px; }
+  .tool { display:block; text-decoration:none; color:inherit; padding:24px; border-radius:20px; border:1px solid var(--line); background:var(--panel);
+    transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease; }
+  .tool:hover { transform:translateY(-4px); border-color:var(--accent-strong); box-shadow:var(--shadow); }
+  .tool:active { transform:translateY(-1px); }
+  .tool .ico { font-size:44px; display:inline-block; transition:transform .2s ease; }
+  .tool:hover .ico { transform:scale(1.08) rotate(-4deg); }
+  .tool h3 { font-size:22px; margin:12px 0 6px; letter-spacing:0; }
+  .tool p { color:var(--muted); font-size:14px; line-height:1.7; margin:0; }
+  .tool .tag { display:inline-block; margin-top:12px; font-size:12px; padding:3px 10px; border-radius:999px; }
+  .tag.local { background:rgba(48,196,141,.15); color:var(--green-soft-text); }
+  .tag.live { background:rgba(91,157,255,.15); color:var(--blue-soft-text); }
+  .section-title { max-width:1100px; margin:34px auto 0; padding:0 24px; color:var(--muted); font-size:14px; letter-spacing:.5px; font-weight:600; }
+  .foot { text-align:center; color:var(--muted); font-size:13px; padding:20px; line-height:1.7; }
+  @media (prefers-reduced-motion: reduce) {
+    .tool, .tool .ico { transition:none !important; }
+    .tool:hover { transform:none; }
+    .tool:hover .ico { transform:none; }
+  }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 年会工具箱</div>
+  <div class="spacer"></div>
+  <button class="btn" id="btn-settings">⚙ 全局设置</button>
+</div>
+
+<div class="hero">
+  <h1>年会 <b>互动工具箱</b></h1>
+  <p>本地工具双击即用、断网不慌；互动工具手机扫码参与。一套工具，多家企业换皮即用。</p>
+  <div class="social" title="累计使用人数">
+    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span>已有 <b id="use-count">25</b> 位用户用过</span>
+  </div>
+</div>
+
+<h2 class="section-title">🔥 核心必做</h2>
+<div class="grid">
+  <a class="tool" href="local/lottery.html">
+    <div class="ico">🎁</div><h3>大屏滚动抽奖</h3>
+    <p>名单导入、公平随机、滚动动画、结果存证导出、撤销重抽。全场高潮就靠它。</p>
+    <span class="tag local">✅ 本地离线可用</span>
+  </a>
+  <a class="tool" href="live/index.html">
+    <div class="ico">📡</div><h3>互动大屏控制台</h3>
+    <p>签到墙、弹幕、摇一摇、照片墙、现场投票，五合一。手机扫码，大屏实时上墙。</p>
+    <span class="tag live">📶 手机扫码互动</span>
+  </a>
+  <a class="tool" href="share.html">
+    <div class="ico">📤</div><h3>分享与分发</h3>
+    <p>一键复制云链接发微信、现场扫码二维码、下载离线包到自己电脑用——转发分发全在这。</p>
+    <span class="tag live">🔗 转发/分发入口</span>
+  </a>
+</div>
+
+<h2 class="section-title">🧩 暖场 & 辅助工具</h2>
+<div class="grid">
+  <a class="tool" href="local/group.html">
+    <div class="ico">👥</div><h3>随机分组</h3>
+    <p>导入名单，按组数一键随机分组，适合破冰游戏、桌牌排座。</p>
+    <span class="tag local">✅ 本地离线可用</span>
+  </a>
+  <a class="tool" href="local/countdown.html">
+    <div class="ico">⏱</div><h3>倒计时暖场</h3>
+    <p>开场前大屏倒计时，可自定义时长与提示语，营造期待感。</p>
+    <span class="tag local">✅ 本地离线可用</span>
+  </a>
+  <a class="tool" href="local/timeline.html">
+    <div class="ico">📜</div><h3>年度大事记</h3>
+    <p>年度里程碑时间轴大屏轮播，回顾环节用；内容可编辑。</p>
+    <span class="tag local">✅ 本地离线可用</span>
+  </a>
+</div>
+
+<div class="foot">年会工具箱 · 本地优先、混合增强 · 数据只存本机/局域网，不上云</div>
+
+<div class="drawer" id="drawer">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+    <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+    <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+    <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary"></div>
+    <button class="btn primary" id="btn-save-cfg">保存设置</button>
+  </div>
+</div>
+<script src="common/util.js"></script>
+<script src="common/footer.js"></script>
+<script>
+  MT.setupDrawer();
+  if (window.MT_STATS) document.getElementById('use-count').textContent = window.MT_STATS.users;
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "name": "annual-meeting-toolkit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "年会互动工具箱 - 本地优先、上云无关",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

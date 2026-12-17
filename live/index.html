@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>互动大屏控制台</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+  .layout { height: calc(100vh - 64px); display: grid; grid-template-columns: 300px 1fr; }
+  .side { border-right:1px solid var(--line); padding:18px; overflow-y:auto; background:var(--side-bg); }
+  .stage { position:relative; padding:20px 30px; overflow:hidden; display:flex; flex-direction:column; }
+  .stage h1 { font-size:clamp(24px,3vw,44px); margin:0 0 4px; }
+  .mode-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .mode-tab { padding:12px 6px; font-size:14px; }
+  .mode-tab.active { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:var(--on-gold); font-weight:700; border-color:transparent; }
+  .qrbox { text-align:center; margin:16px 0; }
+  .qrbox img { border-radius:10px; background:var(--qr-bg); padding:6px; }
+  .ip-set { font-size:12px; }
+  .ip-set input { width:100%; margin-top:4px; }
+  .panel { display:none; flex:1; min-height:0; position:relative; }
+  .panel.active { display:flex; flex-direction:column; }
+  .conn { font-size:12px; padding:4px 8px; border-radius:999px; background:rgba(48,196,141,.15); color:var(--green-soft-text); }
+  .conn.off { background:rgba(229,72,77,.15); color:var(--red-soft-text); }
+
+  /* 签到墙 */
+  .avatar-wall { display:flex; flex-wrap:wrap; gap:14px; align-content:center; justify-content:center; flex:1; overflow:hidden; }
+  .avatar-chip { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:clamp(16px,2.2vw,30px); animation:pop .4s ease; }
+  .avatar-chip span { font-size:clamp(11px,1.2vw,16px); color:var(--muted); }
+  @keyframes pop { from{transform:scale(.5);opacity:0} to{transform:scale(1);opacity:1} }
+
+  /* 弹幕 */
+  .danmu-stage { flex:1; position:relative; overflow:hidden; }
+  .danmu-item { position:absolute; white-space:nowrap; font-size:clamp(22px,3vw,48px); font-weight:700; color:var(--accent); text-shadow:var(--text-shadow); will-change:transform; }
+  .danmu-item .who { color:var(--blue-soft-text); font-size:.6em; margin-right:8px; }
+  .danmu-empty { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:20px; }
+  .danmu-list { overflow-y:auto; max-height:120px; font-size:13px; color:var(--muted); }
+
+  /* 摇一摇 */
+  .shake-board { flex:1; display:flex; flex-direction:column; justify-content:center; gap:10px; overflow:hidden; }
+  .shake-row { display:flex; align-items:center; gap:14px; }
+  .shake-row .rank { width:44px; font-size:clamp(20px,2.5vw,34px); font-weight:800; color:var(--accent-strong); text-align:right; }
+  .shake-row .nm { width:120px; font-size:clamp(18px,2vw,28px); }
+  .shake-bar { flex:1; height:clamp(24px,3vw,44px); background:linear-gradient(90deg,var(--gold),var(--gold2)); border-radius:12px; transition:width .3s; min-width:4px; }
+  .shake-row .sc { width:60px; font-size:clamp(16px,2vw,24px); color:var(--accent); font-weight:700; }
+
+  /* 照片墙 */
+  .photo-wall { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px; flex:1; overflow-y:auto; align-content:start; }
+  .photo-wall img { width:100%; border-radius:12px; border:2px solid var(--line); display:block; }
+
+  /* 投票 */
+  .vote-board { flex:1; display:flex; flex-direction:column; justify-content:center; gap:18px; }
+  .vote-row { font-size:clamp(20px,2.5vw,32px); }
+  .vote-row .lbl { display:flex; justify-content:space-between; margin-bottom:6px; }
+  .vote-track { height:clamp(26px,3vw,40px); background:var(--track-bg); border-radius:12px; overflow:hidden; }
+  .vote-fill { height:100%; background:linear-gradient(90deg,var(--blue),var(--gold)); transition:width .4s; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 互动大屏</div>
+  <span class="conn" id="conn">连接中…</span>
+  <div class="hint">大屏端 · 手机扫码参与</div>
+  <div class="spacer"></div>
+  <button class="btn" id="btn-home">工具箱</button>
+  <button class="btn" id="btn-settings">⚙ 设置</button>
+</div>
+
+<div class="layout">
+  <aside class="side">
+    <div class="field">
+      <label>切换互动模式（手机端自动跟随）</label>
+      <div class="mode-tabs">
+        <button class="btn mode-tab" data-mode="checkin">📋 签到墙</button>
+        <button class="btn mode-tab" data-mode="danmu">💬 弹幕</button>
+        <button class="btn mode-tab" data-mode="shake">🙌 摇一摇</button>
+        <button class="btn mode-tab" data-mode="photo">📷 照片墙</button>
+        <button class="btn mode-tab" data-mode="vote">🗳 投票</button>
+        <button class="btn mode-tab" data-mode="idle">⏹ 结束</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>投票选项（每行一个，切到投票模式前填）</label>
+      <textarea id="vote-options" style="width:100%;height:90px;font-size:13px">节目一\n节目二\n节目三</textarea>
+    </div>
+    <div class="qrbox">
+      <div class="small muted">手机扫码加入</div>
+      <div id="qr-img"></div>
+      <div class="small muted" id="join-url" style="word-break:break-all;margin-top:6px"></div>
+    </div>
+    <div class="ip-set">
+      <div class="small muted">本机访问时，填局域网 IP 让手机能连：</div>
+      <input type="text" id="ip-input" placeholder="192.168.1.23">
+      <button class="btn" id="btn-ip" style="width:100%;margin-top:6px">更新二维码</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn" id="btn-copy-host" style="flex:1">🔗 复制主持人链接</button>
+      <button class="btn danger" id="btn-clear">清空当前数据</button>
+    </div>
+    <p class="small muted" style="margin-top:6px;line-height:1.6">换电脑时：复制主持人链接 → 在新电脑打开 → 接管同一场年会，手机不用重新扫码。</p>
+    <p class="small muted" style="line-height:1.7;margin-top:14px">
+      参与人数：<b id="pcount" style="color:var(--accent-strong)">0</b><br>
+      模式切换、内容上屏均为实时（SSE）。<br>
+      断网时本大屏仍显示已收到的数据。
+    </p>
+  </aside>
+
+  <main class="stage">
+    <h1 data-event>2026 年度盛典</h1>
+
+    <section class="panel" id="p-checkin">
+      <div class="avatar-wall" id="wall"></div>
+    </section>
+
+    <section class="panel" id="p-danmu">
+      <div class="danmu-stage" id="danmu-stage"><div class="danmu-empty">等待弹幕…手机扫码后发送祝福上墙</div></div>
+      <div class="danmu-list" id="danmu-list"></div>
+    </section>
+
+    <section class="panel" id="p-shake">
+      <div class="shake-board" id="shake-board"></div>
+    </section>
+
+    <section class="panel" id="p-photo">
+      <div class="photo-wall" id="photo-wall"></div>
+    </section>
+
+    <section class="panel" id="p-vote">
+      <div class="vote-board" id="vote-board"></div>
+    </section>
+
+    <section class="panel active" id="p-idle">
+      <div class="center col" style="flex:1;text-align:center">
+        <div style="font-size:clamp(60px,10vw,140px)">🎊</div>
+        <div style="font-size:clamp(22px,3vw,40px);margin-top:12px">选择左侧模式，开启互动</div>
+        <div class="muted" style="margin-top:8px">手机扫码后，界面会自动切换到当前模式</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="drawer" id="drawer">
+  <div class="sheet">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+    <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+    <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+    <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary"></div>
+    <button class="btn primary" id="btn-save-cfg">保存设置</button>
+  </div>
+</div>
+
+<script src="../common/util.js"></script>
+<script src="../common/footer.js"></script>
+<script src="../common/live.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var curMode = 'idle', lastPhotoIds = {};
+  MT.setupDrawer();
+
+  // 二维码：本机访问时用手动填的 IP；云版用当前 host + 房间号
+  function refreshQR() {
+    var ip = $('ip-input').value.trim();
+    var url;
+    if (ip && ip !== location.hostname) {
+      // 本地版手动指定 IP：用 URL 对象只换主机名，保留端口/路径/房间号（避免拼出多余冒号）
+      var u = new URL(Live.joinUrl());
+      u.hostname = ip;
+      url = u.toString();
+    } else {
+      url = Live.joinUrl();
+    }
+    $('qr-img').innerHTML = '<img src="' + Live.qrUrl(url) + '" width="180" height="180" alt="扫码">';
+    $('join-url').textContent = url;
+  }
+  $('ip-input').value = Live.localIP();
+
+  // 模式切换
+  document.querySelectorAll('.mode-tab').forEach(function(btn){
+    btn.onclick = function(){
+      var m = btn.dataset.mode;
+      var opts = $('vote-options').value.split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean);
+      Live.setMode(m, opts, function(){
+        setModeUI(m);
+      });
+    };
+  });
+  function setModeUI(m) {
+    curMode = m;
+    document.querySelectorAll('.mode-tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === m); });
+    document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('active', p.id === 'p-' + m); });
+  }
+  Live.on('mode', function(d){ setModeUI(d.mode); });
+  Live.on('connection', function(d){
+    $('conn').textContent = d.online ? '● 已连接' : '○ 断线重连中';
+    $('conn').classList.toggle('off', !d.online);
+  });
+
+  // 签到墙
+  function renderWall(list) {
+    $('pcount').textContent = list.length;
+    $('wall').innerHTML = list.map(function(p){
+      return '<div class="avatar-chip">' + p.avatar + '<span>' + esc(p.name) + '</span></div>';
+    }).join('');
+  }
+  Live.on('hello', function(){ renderWall(Live.getState().participants || []); });
+  Live.on('participants', function(d){ renderWall(d.list); });
+
+  // 弹幕（飞屏动画）
+  Live.on('danmu', function(item){
+    var stage = $('danmu-stage');
+    var empty = stage.querySelector('.danmu-empty'); if (empty) empty.remove();
+    var el = document.createElement('div');
+    el.className = 'danmu-item';
+    el.innerHTML = '<span class="who">' + esc(item.name) + '</span>' + esc(item.text);
+    stage.appendChild(el);
+    var top = Math.random() * (stage.clientHeight - 60);
+    el.style.top = top + 'px';
+    el.style.left = stage.clientWidth + 'px';
+    var duration = 6000 + Math.random() * 3000;
+    el.animate([{ transform:'translateX(0)' },{ transform:'translateX(-' + (stage.clientWidth + el.offsetWidth + 50) + 'px)' }], { duration: duration, easing:'linear' });
+    setTimeout(function(){ el.remove(); }, duration);
+    appendDanmuList(item);
+  });
+  function appendDanmuList(item) {
+    var d = $('danmu-list');
+    d.insertAdjacentHTML('afterbegin', '<div>' + esc(item.name) + '：' + esc(item.text) + '</div>');
+    while (d.childNodes.length > 30) d.removeChild(d.lastChild);
+  }
+
+  // 摇一摇排行榜
+  function renderShakes(list) {
+    var max = list.length ? list[0].score : 1;
+    $('shake-board').innerHTML = list.slice(0,10).map(function(s,i){
+      var nm = (Live.getState().participants || []).filter(function(p){return p.joinId===s.joinId})[0];
+      return '<div class="shake-row"><div class="rank">'+(i+1)+'</div>'+
+        '<div class="nm">'+esc(nm?nm.name:'来宾')+'</div>'+
+        '<div class="shake-bar" style="width:'+Math.max(4,s.score/max*100)+'%"></div>'+
+        '<div class="sc">'+s.score+'</div></div>';
+    }).join('') || '<div class="muted" style="text-align:center">等待大家摇动手机…</div>';
+  }
+  Live.on('shakes', renderShakes);
+  Live.on('hello', function(){ renderShakes(Live.getState().shakes || []); });
+
+  // 照片墙
+  function renderPhotos(list) {
+    $('photo-wall').innerHTML = list.map(photoHTML).join('') || '<div class="muted" style="text-align:center;width:100%;margin-top:20%">等待照片上传…</div>';
+  }
+  function photoHTML(p){
+    return '<div><img src="'+p.data+'" alt="'+esc(p.name)+'"><div class="small muted" style="margin-top:4px">'+esc(p.name)+'</div></div>';
+  }
+  Live.on('photos', renderPhotos);
+  Live.on('photo-add', function(p){
+    var wall = $('photo-wall');
+    var empty = wall.querySelector('.muted'); if (empty) empty.remove();
+    wall.insertAdjacentHTML('beforeend', '<div><img src="'+p.data+'" alt="'+esc(p.name)+'"><div class="small muted" style="margin-top:4px">'+esc(p.name)+'</div></div>');
+    while (wall.childNodes.length > 60) wall.removeChild(wall.firstChild);
+  });
+  Live.on('hello', function(){ renderPhotos(Live.getState().photos || []); });
+
+  // 投票
+  function renderVotes(counts) {
+    var opts = Live.getState().voteOptions || [];
+    var total = counts.reduce(function(a,b){return a+b},0);
+    $('vote-board').innerHTML = opts.map(function(o,i){
+      var pct = total ? Math.round(counts[i]/total*100) : 0;
+      return '<div class="vote-row"><div class="lbl"><span>'+esc(o)+'</span><span>'+counts[i]+' 票 · '+pct+'%</span></div>'+
+        '<div class="vote-track"><div class="vote-fill" style="width:'+pct+'%"></div></div></div>';
+    }).join('');
+  }
+  Live.on('votes', renderVotes);
+  Live.on('hello', function(){ renderVotes(Live.getState().voteCounts || []); });
+
+  // 清空
+  $('btn-clear').onclick = function(){
+    var map = { checkin:'participants', danmu:'danmu', shake:'shakes', photo:'photos', vote:'votes' };
+    var what = map[curMode];
+    if (!what || !confirm('确定清空当前模式的数据？')) return;
+    Live.rpc('reset', { what: what });
+  };
+  // 复制主持人链接：含 room+key，换电脑打开可接管同一场年会
+  $('btn-copy-host').onclick = function(){
+    var url = location.href;
+    var ok = function(msg){ var b=$('btn-copy-host'); var old=b.textContent; b.textContent=msg; setTimeout(function(){b.textContent=old},1800); };
+    if (!Live.getRoom() || !Live.getHostKey()) {
+      ok('本地版无需此链接');
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(function(){ ok('已复制主持人链接 ✓'); })
+        .catch(function(){ fallbackCopyHost(url, ok); });
+    } else fallbackCopyHost(url, ok);
+  };
+  function fallbackCopyHost(text, ok){
+    var i=document.createElement('textarea'); i.value=text; document.body.appendChild(i);
+    i.select(); try{ document.execCommand('copy'); ok('已复制主持人链接 ✓'); } catch(e){ ok('请手动复制地址栏'); }
+    i.remove();
+  }
+  $('btn-home').onclick = function(){ location.href = '../index.html'; };
+
+  function esc(s){ return String(s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  // 云版先建房间拿房间号/密钥，刷新二维码后再连 SSE；本地版无 /api/room 会静默降级
+  Live.ensureRoom(function(){
+    // 云版（拿到 hostKey）用当前公网域名即可，清空手动 IP 输入框
+    if (Live.getHostKey()) $('ip-input').value = '';
+    refreshQR();
+    Live.connect();
+    setModeUI('idle');
+  });
+})();
+</script>
+</body>
+</html>

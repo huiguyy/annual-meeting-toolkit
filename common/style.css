@@ -1,0 +1,145 @@
+/* 年会工具箱共享样式 —— 大屏远距离观看：大字号、高对比、克制动效
+   主题：深色为默认；html[data-theme="light"] 切到浅色。全部颜色走变量。 */
+:root {
+  --bg: #0b0f1a;
+  --bg2: #111827;
+  --panel: rgba(255,255,255,.06);
+  --line: rgba(255,255,255,.14);
+  --text: #f5f7ff;
+  --muted: #9aa7c7;
+  --gold: #f5c451;
+  --gold2: #ffdf8a;
+  --red: #e5484d;
+  --green: #30c48d;
+  --blue: #5b9dff;
+  --topbar-bg: rgba(10,14,26,.6);
+  --sheet-bg: #131a2c;
+  --input-bg: rgba(0,0,0,.28);
+  --side-bg: rgba(10,14,26,.5);
+  --btn-hover-bg: rgba(255,255,255,.12);
+  --kbd-bg: rgba(255,255,255,.1);
+  --body-grad: radial-gradient(1200px 700px at 50% -10%, #1b2544 0%, var(--bg) 60%);
+  --shadow: 0 20px 60px rgba(0,0,0,.45);
+  --glow: 0 0 40px rgba(245,196,81,.45);
+  --text-shadow: 0 2px 12px rgba(0,0,0,.8);
+  --radius: 18px;
+  /* 语义扩展色（各页面复用，避免硬编码） */
+  --gold-rgb: 245,196,81;
+  --on-gold: #2a1d00;           /* 金色按钮/奖牌上的文字 */
+  --accent: #ffdf8a;            /* 大屏强调字（深色主题亮金） */
+  --accent-strong: #ffdf8a;     /* 正文级金色文字（不受主题色覆盖影响） */
+  --green-soft-text: #6ee7b7;
+  --blue-soft-text: #9dc2ff;
+  --red-soft-text: #ff9a9d;
+  --track-bg: rgba(255,255,255,.08);
+  --qr-bg: #ffffff;
+}
+
+html[data-theme="light"] {
+  --bg: #f3f6fc;
+  --bg2: #e7edf8;
+  --panel: rgba(255,255,255,.72);
+  --line: rgba(30,45,80,.14);
+  --text: #16203a;
+  --muted: #55617d;             /* 浅色说明文字加深，WCAG≈6.3:1（原#64708c偏淡）*/
+  --gold: #f5c451;              /* 按钮底色两主题一致（applyCfg 可覆盖） */
+  --gold2: #ffdf8a;
+  --red: #cf3a40;
+  --green: #12855e;
+  --blue: #3a6fd8;
+  --topbar-bg: rgba(255,255,255,.82);
+  --sheet-bg: #ffffff;
+  --input-bg: rgba(30,45,80,.05);
+  --side-bg: rgba(255,255,255,.55);
+  --btn-hover-bg: rgba(30,45,80,.08);
+  --kbd-bg: rgba(30,45,80,.08);
+  --body-grad: radial-gradient(1200px 700px at 50% -10%, #ffffff 0%, var(--bg) 60%);
+  --shadow: 0 18px 45px rgba(30,45,80,.14);
+  --glow: 0 0 30px rgba(197,138,18,.25);
+  --text-shadow: 0 2px 8px rgba(255,255,255,.9);
+  --gold-rgb: 197,138,18;
+  --on-gold: #2a1d00;           /* 按钮底色是亮金，配深字才清晰（WCAG 10:1） */
+  --accent: #a56f0a;            /* 大屏强调字用深金 */
+  --accent-strong: #8a5a00;     /* 正文级金色文字：浅底 WCAG 5.5:1，清晰 */
+  --green-soft-text: #12855e;
+  --blue-soft-text: #3a6fd8;
+  --red-soft-text: #cf3a40;
+  --track-bg: rgba(30,45,80,.08);
+  --qr-bg: #ffffff;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui, sans-serif;
+  background: var(--body-grad);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  transition: background .3s, color .3s;
+}
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+
+.topbar {
+  height: 64px; display: flex; align-items: center; gap: 16px;
+  padding: 0 24px; border-bottom: 1px solid var(--line);
+  background: var(--topbar-bg); backdrop-filter: blur(12px);
+  position: relative; z-index: 5;
+}
+.topbar .logo { font-weight: 800; font-size: 20px; letter-spacing: .5px; }
+.topbar .logo b { color: var(--accent-strong); }
+.topbar .spacer { flex: 1; }
+.topbar .hint { color: var(--muted); font-size: 14px; }
+
+.btn {
+  border: 1px solid var(--line); background: var(--panel); color: var(--text);
+  padding: 10px 18px; border-radius: 12px; font-size: 15px; transition: .18s;
+}
+.btn:hover { background: var(--btn-hover-bg); border-color: var(--gold); }
+.btn.primary { background: linear-gradient(135deg, var(--gold), var(--gold2)); color: #2a1d00; border-color: transparent; font-weight: 700; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.danger { color: var(--red); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+.card {
+  background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px;
+}
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
+
+input[type=text], input[type=number], textarea, select {
+  background: var(--input-bg); border: 1px solid var(--line); color: var(--text);
+  border-radius: 10px; padding: 10px 12px;
+}
+input:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: -1px; }
+
+.center { display: flex; align-items: center; justify-content: center; }
+.col { flex-direction: column; }
+.hidden { display: none !important; }
+
+.badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; background:rgba(91,157,255,.18); color:#9dc2ff; }
+.badge.gold { background:rgba(var(--gold-rgb),.15); color:var(--accent-strong); }
+
+/* 设置抽屉 */
+.drawer {
+  position: fixed; inset: 0; z-index: 50; display: none;
+  background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+}
+.drawer.open { display: block; }
+.drawer .sheet {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 420px; max-width: 92vw;
+  background: var(--sheet-bg); border-left: 1px solid var(--line); padding: 24px;
+  overflow-y: auto; box-shadow: -20px 0 60px rgba(0,0,0,.5); color: var(--text);
+}
+.field { margin-bottom: 16px; }
+.field label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.field input[type=text], .field textarea, .field select { width: 100%; }
+
+kbd {
+  display:inline-block; background:var(--kbd-bg); border:1px solid var(--line);
+  border-bottom-width:2px; border-radius:6px; padding:1px 7px; font-size:12px; color:var(--muted);
+}

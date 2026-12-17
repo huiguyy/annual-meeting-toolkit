@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>倒计时暖场</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用——年会必备的大屏互动神器。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱：大屏滚动抽奖、签到墙、弹幕、摇一摇、照片墙、现场投票。本地离线可用，手机扫码参与。">
+<meta name="format-detection" content="telephone=no">
+<meta itemprop="name" content="年会互动工具箱">
+<meta itemprop="description" content="年会必备的大屏互动神器：抽奖、签到、弹幕、摇一摇、照片墙，本地离线可用、手机扫码参与。">
+<meta itemprop="image" content="https://nianhui.2rd.cn/common/share-card.png">
+<link rel="stylesheet" href="../common/style.css">
+<style>
+  body{overflow:hidden}
+  .stage{height:calc(100vh - 64px);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .time{font-size:clamp(120px,26vw,360px);font-weight:900;line-height:1;color:var(--accent);text-shadow:var(--glow);font-variant-numeric:tabular-nums}
+  .msg{font-size:clamp(24px,4vw,56px);margin-top:20px;color:var(--text)}
+  .ctrl{display:flex;gap:12px;margin-top:40px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .ctrl input{width:90px}
+  .small{font-size:14px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 倒计时</div><div class="spacer"></div>
+  <button class="btn" id="btn-home">工具箱</button><button class="btn" id="btn-settings">⚙ 设置</button>
+</div>
+<div class="stage">
+  <div class="time" id="time">00:00</div>
+  <div class="msg" id="msg">准备开始</div>
+  <div class="ctrl">
+    <label class="small muted">时长(秒) <input type="number" id="secs" value="60" min="1"></label>
+    <input type="text" id="msg-input" value="年会即将开始" style="width:220px">
+    <button class="btn primary" id="btn-go" style="font-size:18px;padding:12px 30px">开始（空格）</button>
+    <button class="btn" id="btn-reset">重置</button>
+  </div>
+  <p class="small muted" style="margin-top:24px">快捷键：<kbd>空格</kbd> 开始/暂停 · <kbd>R</kbd> 重置</p>
+</div>
+<div class="drawer" id="drawer"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+  <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+  <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+  <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary"></div>
+  <button class="btn primary" id="btn-save-cfg">保存设置</button>
+</div></div>
+<script src="../common/util.js"></script>
+<script src="../common/footer.js"></script>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  MT.setupDrawer();
+  var total=60,left=60000,running=false,timer=null;
+  function show(){ $('time').textContent=MT.fmtTime(left); }
+  function tick(){
+    left-=1000;
+    if(left<=0){left=0;show();stop();$('msg').textContent='时间到！';return;}
+    show();
+  }
+  function start(){
+    if(running)return stop();
+    if(left<=0){ total=parseInt($('secs').value,10)||60; left=total*1000; }
+    running=true;$('btn-go').textContent='暂停（空格）';$('msg').textContent=$('msg-input').value||'倒计时';
+    timer=setInterval(tick,1000);
+  }
+  function stop(){clearInterval(timer);running=false;$('btn-go').textContent='继续（空格）';}
+  function reset(){stop();total=parseInt($('secs').value,10)||60;left=total*1000;show();$('msg').textContent='准备开始';$('btn-go').textContent='开始（空格）';}
+  $('btn-go').onclick=start;$('btn-reset').onclick=reset;
+  $('secs').onchange=reset;
+  document.addEventListener('keydown',function(ev){
+    if(ev.target.tagName==='INPUT')return;
+    if(ev.code==='Space'){ev.preventDefault();start()}
+    else if(ev.key==='r'||ev.key==='R'){reset()}
+    else if(ev.code==='Escape'){$('drawer').classList.remove('open')}
+  });
+  $('btn-home').onclick=function(){location.href='../index.html'};
+  reset();
+})();
+</script>
+</body></html>

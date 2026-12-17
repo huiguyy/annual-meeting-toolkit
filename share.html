@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年会工具箱 · 分享与分发</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="年会互动工具箱 · 抽奖/签到/弹幕/摇一摇/照片墙">
+<meta property="og:description" content="本地双击即用、断网不慌；手机扫码参与。一套工具，多家企业换皮即用。">
+<meta property="og:image" content="https://nianhui.2rd.cn/common/share-card.png">
+<meta property="og:url" content="https://nianhui.2rd.cn/">
+<meta name="description" content="年会互动工具箱分发页：一键复制、扫码参与、下载离线包。">
+<link rel="stylesheet" href="common/style.css">
+<style>
+  body { overflow:auto; }
+  .wrap { max-width:920px; margin:0 auto; padding:34px 20px 40px; }
+  h1 { font-size:clamp(28px,4vw,44px); margin:0 0 6px; }
+  .lead { color:var(--muted); font-size:16px; line-height:1.7; margin:0 0 26px; }
+  .card { margin-bottom:18px; }
+  .card h2 { font-size:20px; margin:0 0 6px; }
+  .card p { color:var(--muted); font-size:14px; line-height:1.7; margin:0 0 14px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  .row .btn { width:auto; }
+  .link-box { flex:1; min-width:220px; background:var(--input-bg); border:1px solid var(--line); border-radius:10px;
+    padding:11px 13px; font-size:13px; color:var(--text); word-break:break-all; font-family:ui-monospace,Menlo,monospace; }
+  .qr { text-align:center; padding:10px 0; }
+  .qr img { background:#fff; padding:8px; border-radius:12px; width:190px; height:190px; }
+  .steps { counter-reset:s; padding:0; margin:8px 0 0; list-style:none; }
+  .steps li { position:relative; padding:8px 0 8px 38px; font-size:14px; line-height:1.6; color:var(--text); }
+  .steps li::before { counter-increment:s; content:counter(s); position:absolute; left:0; top:8px; width:24px; height:24px;
+    border-radius:50%; background:var(--panel); border:1px solid var(--line); color:var(--gold2); font-size:13px;
+    display:flex; align-items:center; justify-content:center; font-weight:700; }
+  .wechat-tip { display:none; background:rgba(91,157,255,.1); border:1px solid rgba(91,157,255,.3);
+    border-radius:12px; padding:12px 14px; font-size:14px; color:var(--blue-soft-text); margin-bottom:18px; }
+  .wechat-tip b { color:var(--gold2); }
+  .toast { position:fixed; left:50%; bottom:34px; transform:translateX(-50%); background:var(--sheet-bg);
+    border:1px solid var(--gold); color:var(--text); padding:10px 20px; border-radius:999px; font-size:14px;
+    box-shadow:var(--shadow); opacity:0; pointer-events:none; transition:opacity .25s; z-index:99; }
+  .toast.show { opacity:1; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="logo">🎊 <b data-company>未来科技</b> · 年会工具箱</div>
+  <div class="spacer"></div>
+  <button class="btn" id="btn-home">返回工具箱</button>
+  <button class="btn" id="btn-settings">⚙ 设置</button>
+</div>
+
+<div class="wrap">
+  <h1>📤 分享与分发</h1>
+  <p class="lead">三种用法随你挑：发链接（微信/同事）、现场扫码（参会者）、下载离线包到自己电脑用。按需取用。</p>
+
+  <div class="wechat-tip" id="wechat-tip">📱 你正在微信里打开。点右上角 <b>···</b> → <b>发送给朋友</b> / <b>分享到朋友圈</b>，把工具箱转发出去。</div>
+
+  <section class="card card">
+    <h2>① 发链接 · 微信/同事直接转发</h2>
+    <p>复制链接发给朋友或同事，对方打开即用（云端版，无需安装）。发到微信会显示标题、描述和缩略图。</p>
+    <div class="row">
+      <div class="link-box" id="cloud-link">https://nianhui.2rd.cn/</div>
+      <button class="btn primary" id="btn-copy">复制云链接</button>
+    </div>
+  </section>
+
+  <section class="card card">
+    <h2>② 现场扫码 · 参会者手机参与</h2>
+    <p>主持人打开「互动大屏控制台」，把屏幕上的二维码投到大屏，参会者微信扫一扫即可加入签到/弹幕/摇一摇。</p>
+    <div class="qr"><img id="qr-main" src="/qr?text=https%3A%2F%2Fnianhui.2rd.cn%2F" alt="年会工具箱二维码"></div>
+    <div class="row" style="justify-content:center"><a class="btn" href="live/index.html">打开互动大屏 →</a></div>
+  </section>
+
+  <section class="card card">
+    <h2>③ 下载离线包 · 自己电脑用</h2>
+    <p>把整套工具（含依赖）下载到自己电脑，解压双击即用，全程离线、数据不出你的局域网。适合不想走云端、要求数据留在本地的场景。</p>
+    <div class="row" style="margin-bottom:14px">
+      <a class="btn primary" href="/download/%E5%B9%B4%E4%BC%9A%E5%B7%A5%E5%85%B7%E7%AE%B1-%E7%A6%BB%E7%BA%BF%E5%8C%85.zip" download>⬇ 下载离线包（2MB · 含依赖）</a>
+    </div>
+    <ol class="steps">
+      <li>点上面按钮下载 zip 到自己电脑</li>
+      <li>解压到任意目录</li>
+      <li>Windows 双击「启动.bat」/ Mac 双击「启动.command」，浏览器自动打开</li>
+      <li>电脑需装过 Node.js（一次性），装完后续全程离线</li>
+    </ol>
+    <p style="margin-top:8px"><span class="badge gold">含依赖 · 零联网 · 解压双击即用</span></p>
+  </section>
+
+  <p class="small muted" style="text-align:center;line-height:1.8">
+    云端版与离线包是同一套代码：云端图省事、离线包图数据不出内网。<br>
+    分享链接或离线包给他人，即视为同意其按各自场景使用。
+  </p>
+</div>
+
+<div class="toast" id="toast">已复制</div>
+<div class="drawer" id="drawer"><div class="sheet">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">全局设置</h2><button class="btn" id="btn-close-drawer">✕</button></div>
+  <div class="field"><label>企业名称</label><input type="text" id="cfg-company"></div>
+  <div class="field"><label>活动名称</label><input type="text" id="cfg-event"></div>
+  <div class="field"><label>主题色（HEX）</label><input type="text" id="cfg-primary"></div>
+  <button class="btn primary" id="btn-save-cfg">保存设置</button>
+</div></div>
+<script src="common/util.js"></script>
+<script src="common/footer.js"></script>
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  MT.setupDrawer();
+  $('btn-home').onclick = function(){ location.href='index.html'; };
+
+  // 分享链接 = 当前站点根（公网/本地都适用）
+  var cloud = location.protocol + '//' + location.host + '/';
+  $('cloud-link').textContent = cloud;
+
+  function toast(msg){
+    var t=$('toast'); t.textContent=msg; t.classList.add('show');
+    setTimeout(function(){ t.classList.remove('show'); }, 1800);
+  }
+  $('btn-copy').onclick = function(){
+    var text = cloud;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function(){ toast('链接已复制，去微信粘贴发送'); })
+        .catch(function(){ fallbackCopy(text); });
+    } else fallbackCopy(text);
+  };
+  function fallbackCopy(text){
+    var i=document.createElement('textarea'); i.value=text; document.body.appendChild(i);
+    i.select(); try{ document.execCommand('copy'); toast('链接已复制，去微信粘贴发送'); }
+    catch(e){ toast('请长按链接手动复制'); } i.remove();
+  }
+
+  // 二维码：指向工具箱首页
+  $('qr-main').src = '/qr?text=' + encodeURIComponent(cloud);
+
+  // 微信内置浏览器提示
+  if (/MicroMessenger/i.test(navigator.userAgent)) $('wechat-tip').style.display='block';
+})();
+</script>
+</body>
+</html>
