@@ -61,7 +61,7 @@
   <p>本地工具双击即用、断网不慌；互动工具手机扫码参与。一套工具，多家企业换皮即用。</p>
   <div class="social" title="累计使用人数">
     <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span>已有 <b id="use-count">25</b> 位用户用过</span>
+    <span id="use-count-wrap" style="display:none">已有 <b id="use-count"></b> 位用户用过</span>
   </div>
 </div>
 
@@ -118,7 +118,7 @@
 <script src="common/footer.js"></script>
 <script>
   MT.setupDrawer();
-  if (window.MT_STATS) document.getElementById('use-count').textContent = window.MT_STATS.users;
+  // 使用人数徽章由 footer.js 负责：不写死初始数，服务端真实计数到位后滚动显示（避免先闪基数再跳变）
 </script>
 </body>
 </html>

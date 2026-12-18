@@ -13,7 +13,22 @@
 
   function updateCount(n) {
     window.MT_STATS.users = n;
-    var badge = document.getElementById('use-count'); if (badge) badge.textContent = n;
+    var badge = document.getElementById('use-count'); if (!badge) return;
+    var wrap = document.getElementById('use-count-wrap');
+    if (wrap) wrap.style.display = ''; // 数字到位才显示整行，避免先闪兜底基数
+    var from = parseInt(badge.textContent, 10); if (isNaN(from)) from = 0;
+    if (from === n || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      badge.textContent = n; return;
+    }
+    // 从 0 滚动到真实值（ease-out 700ms），观感是"涨上来"而不是"跳变"
+    var t0 = null;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min((t - t0) / 700, 1);
+      badge.textContent = Math.round(from + (n - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step); else badge.textContent = n;
+    }
+    requestAnimationFrame(step);
   }
   function visitorId() {
     try {
@@ -23,7 +38,7 @@
     } catch (e) { return ''; }
   }
   function loadUsage() {
-    if (location.protocol === 'file:') return; // 离线双击版：用本地基数，不联网
+    if (location.protocol === 'file:') { updateCount(window.MT_STATS.users); return; } // 离线双击版：无服务端，直接显示基数
     fetch('/api/usage').then(function (r) { return r.json(); }).then(function (j) {
       if (typeof j.count === 'number') updateCount(j.count);
       // 首次访问上报：同一匿名 id 服务端去重，刷新不重复计数
@@ -35,7 +50,7 @@
           body: JSON.stringify({ id: id })
         }).then(function (r) { return r.json(); }).then(function (k) { if (typeof k.count === 'number') updateCount(k.count); });
       }
-    }).catch(function () {});
+    }).catch(function () {}); // 请求失败：徽章保持隐藏，没有数据就不显示数字
   }
 
   function inject() {
