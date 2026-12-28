@@ -169,8 +169,8 @@ function isHost(room, body, headers) {
 
 // ---------- 静态文件 ----------
 // 安全：白名单式发布——只允许前端运行必需的文件，env/脚本/依赖/打包产物一律不暴露
-const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.zip': 'application/zip' };
-const PUBLIC_ROOT = new Set(['/index.html', '/m.html', '/share.html']);
+const MIME = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.zip': 'application/zip', '.xml': 'text/xml; charset=utf-8', '.txt': 'text/plain; charset=utf-8' };
+const PUBLIC_ROOT = new Set(['/index.html', '/m.html', '/share.html', '/sitemap.xml', '/robots.txt']);
 const PUBLIC_DIRS = ['/common/', '/local/', '/live/', '/download/', '/promo/'];
 function isPublicFile(rel) {
   if (PUBLIC_ROOT.has(rel)) return true;
